@@ -1,0 +1,22 @@
+###############################################################
+# BrewFlow HA — Automation package
+# Place this file in /config/packages/
+#
+# Requires the BrewFlow custom component at:
+#   /config/custom_components/brewflow/
+#
+# Add to configuration.yaml if not already present:
+#   homeassistant:
+#     packages: !include_dir_named packages
+#   brewflow:
+###############################################################
+
+automation:
+  - id: brewflow_timer
+    alias: "BrewFlow — Step timer (poll every 5 min)"
+    description: "Checks whether the current fermentation step should auto-advance."
+    trigger:
+      - platform: time_pattern
+        minutes: "/5"
+    action:
+      - service: brewflow.check_timer

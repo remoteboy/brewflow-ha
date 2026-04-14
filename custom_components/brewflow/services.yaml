@@ -1,0 +1,102 @@
+set_config:
+  name: Set config
+  description: Set BrewFlow configuration.
+  fields:
+    climate_entity:
+      name: Climate entity
+      description: Entity ID of your temperature controller.
+      required: false
+      selector:
+        text:
+    notify_target:
+      name: Notify target
+      description: Notify service for step notifications (e.g. notify.mobile_app_my_phone).
+      required: false
+      selector:
+        text:
+
+save_schedule:
+  name: Save schedule
+  description: Save a fermentation schedule.
+  fields:
+    schedule:
+      name: Schedule
+      description: The schedule object.
+      required: true
+      selector:
+        object:
+
+delete_schedule:
+  name: Delete schedule
+  description: Delete a schedule by ID.
+  fields:
+    schedule_id:
+      name: Schedule ID
+      description: The UUID of the schedule to delete.
+      required: true
+      selector:
+        text:
+
+get_schedule:
+  name: Get schedule
+  description: Fire a brewflow_schedule_loaded event with a single schedule.
+  fields:
+    schedule_id:
+      name: Schedule ID
+      description: The UUID of the schedule to retrieve.
+      required: true
+      selector:
+        text:
+
+list_schedules:
+  name: List schedules
+  description: Fire a brewflow_schedules_listed event with all schedules.
+
+launch:
+  name: Launch
+  description: Launch a fermentation schedule.
+  fields:
+    schedule_id:
+      name: Schedule ID
+      description: The UUID of the schedule to launch.
+      required: true
+      selector:
+        text:
+
+advance:
+  name: Advance step
+  description: Advance the active run to the next step.
+  fields:
+    advance_method:
+      name: Advance method
+      description: How the step was advanced (automatic or manual).
+      required: false
+      selector:
+        text:
+
+stop:
+  name: Stop
+  description: Stop and reset the active fermentation run.
+
+check_timer:
+  name: Check timer
+  description: Internal — called by the timer automation to check if the current step should auto-advance.
+
+list_runs:
+  name: List runs
+  description: Fire a brewflow_runs_listed event with all run logs.
+
+delete_run:
+  name: Delete run
+  description: Delete a run log entry.
+  fields:
+    run_id:
+      name: Run ID
+      description: The UUID of the run to delete.
+      required: true
+      selector:
+        text:
+
+clear_state:
+  name: Clear state
+  description: Force-reset the active fermentation state. Use to recover from orphaned or stuck runs.
