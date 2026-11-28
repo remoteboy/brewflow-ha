@@ -117,6 +117,51 @@ Click the 📋 icon in the card header to view all past and active runs. Each ru
 
 ---
 
+## Brew page
+
+A full-page brew-day and fermentation view for a laptop (or phone), served
+from Home Assistant at `/local/brewflow/index.html`. It shows what to do now,
+what's next, the running timers, the fermentation plan and the readings, and:
+
+- sends **phone alerts** when timed steps fall due (mash pH, mash out, hop
+  additions, flameout), scheduled by the integration so they arrive with the
+  page closed; tapping one opens the page
+- writes **readings to Brewfather** (mash pH, volumes, gravities, OG, FG) on
+  the linked batch, and sets the batch to Fermenting when you seal
+- **starts the fermentation plan** when you seal the fermenter: the Inkbird
+  goes to 12°, auto stages move on by themselves, "you decide" stages wait
+  for you (Pause and Move on now are always there)
+- keeps the brew-day state in HA (`brewflow.brewday`), so the laptop and the
+  phone show the same thing
+
+**Test mode** (button in the header, or open `index.html?test`) runs the
+whole plan with a simulated clock: Next step, +5 min, +1 hour. Nothing is
+sent to HA, Brewfather, the Inkbird or your phone; the page lists what would
+have been sent instead.
+
+The plan is in `frontend/src/plan.ts` (the Pre-Prohibition Porter, from its
+running order). Generating plans from a Brewfather batch comes later.
+
+### Install
+
+1. Copy `custom_components/brewflow/` to HA as before and **restart HA**
+   (the integration gained services).
+2. Build the page: `cd frontend && npm install && npm run build`. That
+   writes `www/brewflow/`.
+3. Copy `www/brewflow/` into HA's `www` folder (next to the kitchen
+   dashboard's `ha-dashboard`), so it's served at
+   `/local/brewflow/index.html`.
+4. Open `http://<ha>:8123/local/brewflow/index.html`, sign in, then
+   Settings: the Inkbird climate entity, the notify service for your phone,
+   and the Brewfather user ID and API key (batches read + write). The key is
+   stored in HA's `.storage` and never published in entity state.
+5. In Brewfather, start a batch from the recipe (Brew button), then
+   **Link Brewfather batch** on the page.
+
+For development: `npm run dev` with `VITE_HA_URL` and `VITE_HA_TOKEN` in
+`frontend/.env.local` (git-ignored). `npm run verify` type-checks and runs
+the engine tests.
+
 ## Data storage
 
 All data is stored in Home Assistant's native `.storage/` directory:
@@ -127,6 +172,8 @@ All data is stored in Home Assistant's native `.storage/` directory:
 | `brewflow_runs` | Run history and step logs |
 | `brewflow_config` | Climate entity and notify target |
 | `brewflow_state` | Active fermentation state |
+| `brewflow_brewday` | Brew-day state and scheduled phone alerts |
+| `brewflow_brewday` | Brew-day state and scheduled phone alerts |
 
 ---
 
@@ -148,6 +195,16 @@ BrewFlow registers the following services, accessible from **Developer Tools →
 | `brewflow.delete_run` | Delete a run log |
 | `brewflow.clear_state` | Force-reset active state (recovery tool) |
 | `brewflow.check_timer` | Internal — called by the timer automation |
+| `brewflow.pause` / `brewflow.resume` | Hold the current fermentation step (the paused time is added back) |
+| `brewflow.brewday_save` | Used by the brew page: store brew-day state, schedule its phone alerts |
+| `brewflow.brewday_clear` | End the brew day and cancel its alerts |
+| `brewflow.brewfather_batches` | List Brewfather batches (returns a response) |
+| `brewflow.brewfather_update` | Write measured values or the status to a Brewfather batch |
+| `brewflow.pause` / `brewflow.resume` | Hold the current fermentation step (the paused time is added back) |
+| `brewflow.brewday_save` | Used by the brew page: store brew-day state, schedule its phone alerts |
+| `brewflow.brewday_clear` | End the brew day and cancel its alerts |
+| `brewflow.brewfather_batches` | List Brewfather batches (returns a response) |
+| `brewflow.brewfather_update` | Write measured values or the status to a Brewfather batch |
 
 ---
 

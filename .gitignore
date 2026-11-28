@@ -24,9 +24,12 @@ secrets.yaml
 .DS_Store
 Thumbs.db
 
-# Node (if frontend tooling added later)
+# Node (brew page in frontend/)
 node_modules/
 npm-debug.log*
+frontend/.env.local
+# Built by `npm run build` in frontend/, then copied to HA
+www/brewflow/
 
 # Docs build (if added later)
 docs/_build/
