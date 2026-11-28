@@ -14,6 +14,19 @@ set_config:
       required: false
       selector:
         text:
+    brewfather_user_id:
+      name: Brewfather user ID
+      description: From Brewfather, Settings, API. Stored in HA only, never shown in state.
+      required: false
+      selector:
+        text:
+    brewfather_api_key:
+      name: Brewfather API key
+      description: Needs batches.read and batches.write. Stored in HA only, never shown in state.
+      required: false
+      selector:
+        text:
+          type: password
 
 save_schedule:
   name: Save schedule
@@ -100,3 +113,61 @@ delete_run:
 clear_state:
   name: Clear state
   description: Force-reset the active fermentation state. Use to recover from orphaned or stuck runs.
+
+pause:
+  name: Pause
+  description: Hold the current fermentation step. A timed step won't move on until resumed, and the paused time is added back.
+
+resume:
+  name: Resume
+  description: Resume a paused fermentation step.
+
+brewday_save:
+  name: Save brew day
+  description: Used by the brew page. Stores the brew-day state and schedules its phone alerts (replacing earlier ones).
+  fields:
+    data:
+      name: Data
+      description: The brew page's state.
+      required: true
+      selector:
+        object:
+    alerts:
+      name: Alerts
+      description: "List of {at (ISO time), title, message}. Times in the past are skipped."
+      required: false
+      selector:
+        object:
+
+brewday_clear:
+  name: Clear brew day
+  description: End the brew day and cancel its alerts.
+
+brewfather_batches:
+  name: Brewfather batches
+  description: List Brewfather batches (returns a response).
+  fields:
+    statuses:
+      name: Statuses
+      description: Batch statuses to list. Defaults to Planning, Brewing and Fermenting.
+      required: false
+      selector:
+        select:
+          multiple: true
+          options: [Planning, Brewing, Fermenting, Conditioning, Completed, Archived]
+
+brewfather_update:
+  name: Update Brewfather batch
+  description: Write measured values or the status to a Brewfather batch.
+  fields:
+    batch_id:
+      name: Batch ID
+      required: true
+      selector:
+        text:
+    fields:
+      name: Fields
+      description: "e.g. {\"measuredOg\": 1.052} or {\"status\": \"Fermenting\"}."
+      required: true
+      selector:
+        object:

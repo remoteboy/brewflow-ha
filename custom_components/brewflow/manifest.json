@@ -1,8 +1,8 @@
 {
   "domain": "brewflow",
   "name": "BrewFlow",
-  "version": "0.1.0",
-  "description": "Fermentation schedule controller for Home Assistant",
+  "version": "0.2.0",
+  "description": "Brew day and fermentation controller for Home Assistant",
   "documentation": "https://github.com/remoteboy/brewflow-ha",
   "issue_tracker": "https://github.com/remoteboy/brewflow-ha/issues",
   "requirements": [],
