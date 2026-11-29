@@ -181,3 +181,58 @@ h1, h2, p { margin: 0; }
   .ferm__act { justify-content: flex-start; }
   .now__big { font-size: 44px; }
 }
+
+/* BrewZilla line on the Now panel */
+.bz { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-size: 14px; color: #c9cbd1; padding: 10px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.bz b { color: #f7f7f5; font-size: 20px; }
+.bz__label { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.bz__stale { color: #f4b860; }
+.bz.is-reached { background: rgba(127, 214, 164, 0.14); }
+.bz__reached { color: #7fd6a4; font-weight: 600; }
+
+/* Phone */
+@media (max-width: 640px) {
+  .main { padding: 14px 14px 40px; gap: 14px; }
+  .head h1 { font-size: 28px; }
+  .head__tools { margin-left: 0; width: 100%; }
+  .head__tools .btn { flex: 1 1 auto; }
+  /* What to do comes first; the overview follows. */
+  .main > .head { order: 0; }
+  .main > .row:not(.row--top) { order: 1; }
+  .main > .life { order: 2; }
+  .main > .ferm { order: 3; }
+  .main > .row--top { order: 4; }
+  .main > .log { order: 5; }
+  .row { gap: 14px; }
+  .now { flex-basis: 100%; padding: 20px 18px 16px; min-height: 0; border-radius: 16px; }
+  .now__big { font-size: 46px; }
+  .now__title { font-size: 20px; }
+  .now__timer { margin-left: 0; width: 100%; }
+  .now__actions { gap: 10px; }
+  .now__when { width: 100%; margin-right: 0; }
+  .now__actions .btn { flex: 1 1 auto; height: 50px; }
+  .reading { width: 100%; }
+  .reading input { flex: 1 1 120px; }
+  .next { flex-basis: 100%; }
+  /* Timeline: just the current stage under the bars. */
+  .life__labels > div { display: none; }
+  .life__labels > div.is-cur { display: flex; flex: 1 1 auto !important; }
+  .ferm__head .ink { margin-left: 0; }
+  .ferm__row { grid-template-columns: 54px minmax(0, 1fr); gap: 4px 12px; padding: 10px 16px; }
+  .ferm__row > :nth-child(n + 3) { grid-column: 2; }
+  .ferm__row > :nth-child(4) { display: none; }
+  .ferm__act:empty { display: none; }
+  .ferm__temp { font-size: 18px; }
+  .sheet, .readings { flex-basis: 100%; }
+  .phase__btn { padding: 0 14px; gap: 8px; }
+  .phase__btn .muted { display: none; }
+  .phase__steps { padding: 0 14px 10px 36px; }
+  .st > .small:not(.st__right) { display: none; }
+  .st__right { width: auto; }
+  .testbar { padding: 8px 14px; font-size: 13px; }
+  .testbar > span:first-of-type { display: none; }
+  .testbar__btns { margin-left: 0; width: 100%; }
+  .testbar__btns .btn { flex: 1 1 auto; height: 38px; padding: 0 8px; }
+  .form input { font-size: 16px; }
+  .toast { bottom: max(16px, env(safe-area-inset-bottom)); }
+}

@@ -14,6 +14,20 @@ set_config:
       required: false
       selector:
         text:
+    brewzilla_temp_entity:
+      name: BrewZilla temperature sensor
+      description: Any HA sensor with the BrewZilla temperature, e.g. from a RAPT integration.
+      required: false
+      selector:
+        entity:
+          domain: sensor
+    brewzilla_target_entity:
+      name: BrewZilla target sensor
+      description: Optional sensor with the BrewZilla set point.
+      required: false
+      selector:
+        entity:
+          domain: sensor
     brewfather_user_id:
       name: Brewfather user ID
       description: From Brewfather, Settings, API. Stored in HA only, never shown in state.

@@ -20,7 +20,8 @@ async def setup(hass):
     notify = async_mock_service(hass, "notify", "phone")
     await hass.services.async_call("brewflow", "set_config", {
         "climate_entity": "climate.inkbird", "notify_target": "notify.phone",
-        "brewfather_user_id": "uid", "brewfather_api_key": "secret-key"}, blocking=True)
+        "brewfather_user_id": "uid", "brewfather_api_key": "secret-key",
+        "brewzilla_temp_entity": "sensor.brewzilla_temperature"}, blocking=True)
     return climate, notify
 
 async def test_config_hides_key(hass: HomeAssistant):
@@ -28,6 +29,7 @@ async def test_config_hides_key(hass: HomeAssistant):
     st = hass.states.get("brewflow.state")
     assert st.attributes["config"]["brewfather_configured"] is True
     assert "secret-key" not in str(st.attributes)
+    assert st.attributes["config"]["brewzilla_temp_entity"] == "sensor.brewzilla_temperature"
 
 async def test_ferment_launch_advance_pause(hass: HomeAssistant):
     climate, notify = await setup(hass)

@@ -44,6 +44,13 @@ export interface Step {
   reading?: Reading;
   /** Side effects when the step is marked done. */
   action?: 'seal' | 'pitch';
+  /**
+   * A BrewZilla temperature to watch for: a number, or 'target' for the
+   * BrewZilla's own set point. When it's reached the page says so.
+   */
+  reach?: { temp: number | 'target'; text: string };
+  /** What the BrewZilla should read during this step (test mode only). */
+  simTemp?: number;
 }
 
 export interface Timer {
@@ -103,20 +110,20 @@ export const PORTER: Plan = {
     { id: 'clean', phase: 'prep', kind: 'task', hero: 'Clean', title: 'FermZilla, chiller, hoses', sub: 'Then check the CO2 bottle and clear space in the fermentation chamber.' },
 
     // Mash and sparge
-    { id: 'strike', phase: 'mash', kind: 'task', hero: 'Strike', title: 'for a 66° rest', sub: '10.39 L of RO in the BrewZilla, mash salts stirred in. Heat to the strike temperature Brewfather gives.' },
-    { id: 'spargewater', phase: 'mash', kind: 'task', hero: '7.4 L', title: 'Sparge water', sub: 'RO with the sparge salts, heated to 75–76°.' },
-    { id: 'doughin', phase: 'mash', kind: 'task', hero: 'Dough in', title: '66° for 60 min', sub: 'At strike temperature: grain in, start the recirculation, hold 66°. Marking this done starts the mash timer.' },
-    { id: 'ph', phase: 'mash', kind: 'read', hero: 'Mash pH', sub: 'A cooled sample, 10–15 min in. Anywhere from 5.4 to 5.6 is fine.', due: { after: 'doughin', minutes: 12 }, alert: 'Take the mash pH (cooled sample).', reading: { label: 'Mash pH', plan: '5.52', field: 'measuredMashPh' } },
-    { id: 'mashout', phase: 'mash', kind: 'task', hero: 'Mash out', title: 'raise to 75°', sub: 'Pump running. Mark this done when it reaches 75°: that starts the 10 minutes.', due: { after: 'doughin', minutes: 60 }, alert: 'Mash done. Raise to 75° for the mash out.' },
-    { id: 'sparge', phase: 'mash', kind: 'task', hero: 'Sparge', title: 'at 75–76°', sub: 'Lift the malt pipe and sparge with the 7.4 L.', due: { after: 'mashout', minutes: 10 }, alert: 'Mash out done. Lift the malt pipe and sparge.' },
+    { id: 'strike', phase: 'mash', kind: 'task', hero: 'Strike', title: 'for a 66° rest', sub: '10.39 L of RO in the BrewZilla, mash salts stirred in. Heat to the strike temperature Brewfather gives.', reach: { temp: 'target', text: 'Strike temperature reached' }, simTemp: 70.2 },
+    { id: 'spargewater', phase: 'mash', kind: 'task', hero: '7.4 L', title: 'Sparge water', sub: 'RO with the sparge salts, heated to 75–76°.', simTemp: 70.4 },
+    { id: 'doughin', phase: 'mash', kind: 'task', hero: 'Dough in', title: '66° for 60 min', sub: 'At strike temperature: grain in, start the recirculation, hold 66°. Marking this done starts the mash timer.', reach: { temp: 'target', text: 'At strike temperature' }, simTemp: 70.4 },
+    { id: 'ph', phase: 'mash', kind: 'read', hero: 'Mash pH', sub: 'A cooled sample, 10–15 min in. Anywhere from 5.4 to 5.6 is fine.', due: { after: 'doughin', minutes: 12 }, alert: 'Take the mash pH (cooled sample).', reading: { label: 'Mash pH', plan: '5.52', field: 'measuredMashPh' }, simTemp: 66.1 },
+    { id: 'mashout', phase: 'mash', kind: 'task', hero: 'Mash out', title: 'raise to 75°', sub: 'Pump running. Mark this done when it reaches 75°: that starts the 10 minutes.', due: { after: 'doughin', minutes: 60 }, alert: 'Mash done. Raise to 75° for the mash out.', reach: { temp: 75, text: 'At 75°: mark this done to start the 10 minutes' }, simTemp: 75.2 },
+    { id: 'sparge', phase: 'mash', kind: 'task', hero: 'Sparge', title: 'at 75–76°', sub: 'Lift the malt pipe and sparge with the 7.4 L.', due: { after: 'mashout', minutes: 10 }, alert: 'Mash out done. Lift the malt pipe and sparge.', simTemp: 75.4 },
     { id: 'preboilvol', phase: 'mash', kind: 'read', hero: 'Pre-boil', title: 'volume', sub: 'Litres in the BrewZilla before the boil.', reading: { label: 'Pre-boil volume', plan: '15.96', unit: 'L', field: 'measuredBoilSize' } },
     { id: 'preboilsg', phase: 'mash', kind: 'read', hero: 'Pre-boil', title: 'gravity', sub: 'A cooled sample from the tap. Compare it with Brewfather’s pre-boil gravity.', reading: { label: 'Pre-boil gravity', field: 'measuredPreBoilGravity' } },
 
     // Boil
-    { id: 'hop60', phase: 'boil', kind: 'add', hero: '9 g', title: 'Northern Brewer', sub: 'At a rolling boil. Marking this done starts the 60 min boil timer.' },
-    { id: 'hop25', phase: 'boil', kind: 'add', hero: '6 g', title: 'Northern Brewer', sub: 'The 25 min addition, from the bag marked 25.', due: { after: 'hop60', minutes: 35 }, alert: 'Hops: 6 g Northern Brewer now (25 min left).' },
-    { id: 'sanitise', phase: 'boil', kind: 'task', hero: 'Sanitise', title: 'chiller and FermZilla', sub: 'In the last 10–15 minutes of the boil.', due: { after: 'hop60', minutes: 45 }, alert: '15 min left: sanitise the chiller and the FermZilla.' },
-    { id: 'flameout', phase: 'boil', kind: 'task', hero: 'Flameout', sub: 'Elements off.', due: { after: 'hop60', minutes: 60 }, alert: 'Boil done: flameout.' },
+    { id: 'hop60', phase: 'boil', kind: 'add', hero: '9 g', title: 'Northern Brewer', sub: 'At a rolling boil. Marking this done starts the 60 min boil timer.', reach: { temp: 98, text: 'It’s boiling' }, simTemp: 99.4 },
+    { id: 'hop25', phase: 'boil', kind: 'add', hero: '6 g', title: 'Northern Brewer', sub: 'The 25 min addition, from the bag marked 25.', due: { after: 'hop60', minutes: 35 }, alert: 'Hops: 6 g Northern Brewer now (25 min left).', simTemp: 99.6 },
+    { id: 'sanitise', phase: 'boil', kind: 'task', hero: 'Sanitise', title: 'chiller and FermZilla', sub: 'In the last 10–15 minutes of the boil.', due: { after: 'hop60', minutes: 45 }, alert: '15 min left: sanitise the chiller and the FermZilla.', simTemp: 99.6 },
+    { id: 'flameout', phase: 'boil', kind: 'task', hero: 'Flameout', sub: 'Elements off.', due: { after: 'hop60', minutes: 60 }, alert: 'Boil done: flameout.', simTemp: 99.6 },
 
     // Into the FermZilla
     { id: 'chill', phase: 'trans', kind: 'task', hero: 'Chill', title: 'into the FermZilla', sub: 'Through the counterflow chiller. About 20° is fine: the chamber does the rest overnight.' },

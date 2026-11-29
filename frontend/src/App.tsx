@@ -33,6 +33,14 @@ interface FermState {
   enteredAt?: string;
 }
 
+interface Config {
+  climate_entity?: string;
+  notify_target?: string;
+  brewzilla_temp_entity?: string;
+  brewzilla_target_entity?: string;
+  brewfather_configured?: boolean;
+}
+
 interface LogLine {
   at: string;
   text: string;
@@ -106,11 +114,7 @@ export default function App() {
     };
   }, [flowState]);
   const ferm = test ? testFerm : realFerm;
-  const flowConfig = (flowState?.attributes?.config ?? {}) as {
-    climate_entity?: string;
-    notify_target?: string;
-    brewfather_configured?: boolean;
-  };
+  const flowConfig = (flowState?.attributes?.config ?? {}) as Config;
 
   // ── Toasts ─────────────────────────────────────────────────
   const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
@@ -290,6 +294,22 @@ export default function App() {
   const inkTarget = test ? (stage ? stage.temp : null) : (climate?.attributes.temperature as number | undefined) ?? null;
   const inkProbe = test ? (stage ? stage.temp + 0.1 : null) : (climate?.attributes.current_temperature as number | undefined) ?? null;
 
+  // ── BrewZilla (any HA sensor, e.g. from a RAPT integration) ─
+  const bzEntity = flowConfig.brewzilla_temp_entity ? entities[flowConfig.brewzilla_temp_entity] : undefined;
+  const bzTargetEntity = flowConfig.brewzilla_target_entity ? entities[flowConfig.brewzilla_target_entity] : undefined;
+  const num = (v: unknown) => {
+    const n = typeof v === 'number' ? v : parseFloat(String(v));
+    return Number.isFinite(n) ? n : null;
+  };
+  const bzTemp = test ? step?.simTemp ?? null : num(bzEntity?.state);
+  const bzTarget = test
+    ? step && ['strike', 'spargewater', 'doughin'].includes(step.id) ? 70.2 : null
+    : num(bzTargetEntity?.state);
+  const bzAgeSec = !test && bzEntity ? Math.max(0, Math.round((now.getTime() - new Date(bzEntity.last_updated).getTime()) / 1000)) : null;
+  const bzShown = bzTemp !== null && !!step && step.phase !== 'prep' && step.phase !== 'pitch';
+  const reachTemp = step?.reach ? (step.reach.temp === 'target' ? bzTarget : step.reach.temp) : null;
+  const reached = !!step?.reach && bzTemp !== null && reachTemp !== null && bzTemp >= reachTemp - 0.3;
+
   // ── What the Now panel shows ───────────────────────────────
   const nowKind: Kind = step ? step.kind : stage?.reading ? 'read' : stage?.auto ? 'wait' : 'task';
   const due = step ? dueAt(step, brew) : null;
@@ -398,7 +418,7 @@ export default function App() {
           </div>
           <div className="life__labels">
             {life.map((l, i) => (
-              <div key={l.name} style={{ flex: `${l.flex} 1 0` }}>
+              <div key={l.name} className={i === lifeAt ? 'is-cur' : ''} style={{ flex: `${l.flex} 1 0` }}>
                 <span style={{ fontWeight: i === lifeAt ? 700 : 500, color: i === lifeAt ? 'var(--ink)' : 'var(--ink-2)' }}>{l.name}</span>
                 <span className="muted small">{l.when}</span>
               </div>
@@ -421,6 +441,15 @@ export default function App() {
               <span className="now__title">{step ? step.title : stage ? stage.name : 'All done'}</span>
             </div>
             <p className="now__sub">{step ? step.sub : stage ? stage.now : 'Bottled. Enjoy it.'}</p>
+            {bzShown && (
+              <div className={`bz ${reached ? 'is-reached' : ''}`}>
+                <span className="bz__label">BrewZilla</span>
+                <b className="mono">{bzTemp!.toFixed(1)}°</b>
+                {(reachTemp ?? bzTarget) !== null && <span>target <span className="mono">{(reachTemp ?? bzTarget)!.toFixed(reachTemp === 75 || reachTemp === 98 ? 0 : 1)}°</span></span>}
+                {bzAgeSec !== null && <span className={bzAgeSec > 300 ? 'bz__stale' : ''}>{bzAgeSec < 90 ? `${bzAgeSec} s ago` : `${Math.round(bzAgeSec / 60)} min ago`}</span>}
+                {reached && <span className="bz__reached">✓ {step!.reach!.text}</span>}
+              </div>
+            )}
             {step?.reading?.field && !brew.batchId && <p className="now__note">Not linked to a Brewfather batch yet, so this stays in BrewFlow only.</p>}
 
             <div className="now__actions">
@@ -583,6 +612,9 @@ export default function App() {
       {showSettings && (
         <Settings
           config={flowConfig}
+          sensors={Object.values(entities)
+            .filter((e) => e.entity_id.startsWith('sensor.') && String(e.attributes.unit_of_measurement ?? '').includes('°'))
+            .map((e) => ({ id: e.entity_id, name: String(e.attributes.friendly_name ?? e.entity_id), state: e.state }))}
           onClose={() => setShowSettings(false)}
           onSave={async (data) => {
             try {
@@ -637,13 +669,16 @@ function Dialog(props: { title: string; onClose: () => void; children: ReactNode
 }
 
 function Settings(props: {
-  config: { climate_entity?: string; notify_target?: string; brewfather_configured?: boolean };
+  config: Config;
+  sensors: { id: string; name: string; state: string }[];
   onClose: () => void;
   onSave: (data: Record<string, string>) => void;
   onEnd: () => void;
 }) {
   const [climate, setClimate] = useState(props.config.climate_entity ?? '');
   const [notify, setNotify] = useState(props.config.notify_target ?? '');
+  const [bzTemp, setBzTemp] = useState(props.config.brewzilla_temp_entity ?? '');
+  const [bzTarget, setBzTarget] = useState(props.config.brewzilla_target_entity ?? '');
   const [bfUser, setBfUser] = useState('');
   const [bfKey, setBfKey] = useState('');
   return (
@@ -652,7 +687,12 @@ function Settings(props: {
         className="form"
         onSubmit={(e) => {
           e.preventDefault();
-          const data: Record<string, string> = { climate_entity: climate.trim(), notify_target: notify.trim() };
+          const data: Record<string, string> = {
+            climate_entity: climate.trim(),
+            notify_target: notify.trim(),
+            brewzilla_temp_entity: bzTemp.trim(),
+            brewzilla_target_entity: bzTarget.trim(),
+          };
           if (bfUser.trim()) data.brewfather_user_id = bfUser.trim();
           if (bfKey.trim()) data.brewfather_api_key = bfKey.trim();
           props.onSave(data);
@@ -660,6 +700,11 @@ function Settings(props: {
       >
         <label>Inkbird (climate entity)<input value={climate} onChange={(e) => setClimate(e.target.value)} placeholder="climate.itc_308_wifi" /></label>
         <label>Phone alerts (notify service)<input value={notify} onChange={(e) => setNotify(e.target.value)} placeholder="notify.mobile_app_your_phone" /></label>
+        <datalist id="temp-sensors">
+          {props.sensors.map((x) => <option key={x.id} value={x.id}>{`${x.name} (${x.state})`}</option>)}
+        </datalist>
+        <label>BrewZilla temperature (sensor)<input list="temp-sensors" value={bzTemp} onChange={(e) => setBzTemp(e.target.value)} placeholder="sensor.brewzilla_temperature" /></label>
+        <label>BrewZilla target, optional (sensor)<input list="temp-sensors" value={bzTarget} onChange={(e) => setBzTarget(e.target.value)} placeholder="sensor.brewzilla_target_temperature" /></label>
         <p className="small muted">Brewfather: {props.config.brewfather_configured ? 'connected. Leave these blank to keep it.' : 'not connected yet.'} From Brewfather, Settings, API, with the batches read and write scopes.</p>
         <label>Brewfather user ID<input value={bfUser} onChange={(e) => setBfUser(e.target.value)} autoComplete="off" /></label>
         <label>Brewfather API key<input type="password" value={bfKey} onChange={(e) => setBfKey(e.target.value)} autoComplete="off" /></label>

@@ -56,6 +56,9 @@ DEFAULT_CONFIG = {
     "notify_target": "",
     "brewfather_user_id": "",
     "brewfather_api_key": "",
+    # Any HA temperature sensors for the BrewZilla (e.g. from a RAPT integration).
+    "brewzilla_temp_entity": "",
+    "brewzilla_target_entity": "",
 }
 
 DEFAULT_BREWDAY = {"active": False, "data": {}, "alerts": []}
@@ -147,6 +150,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             cfg["brewfather_user_id"] = call.data["brewfather_user_id"].strip()
         if "brewfather_api_key" in call.data:
             cfg["brewfather_api_key"] = call.data["brewfather_api_key"].strip()
+        for key in ("brewzilla_temp_entity", "brewzilla_target_entity"):
+            if key in call.data:
+                cfg[key] = call.data[key].strip()
         await _save_config()
         _publish_state(hass)
         _LOGGER.info("BrewFlow: config updated")
@@ -561,6 +567,8 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
             vol.Optional("notify_target"): cv.string,
             vol.Optional("brewfather_user_id"): cv.string,
             vol.Optional("brewfather_api_key"): cv.string,
+            vol.Optional("brewzilla_temp_entity"): cv.string,
+            vol.Optional("brewzilla_target_entity"): cv.string,
         }))
     hass.services.async_register(DOMAIN, "save_schedule", handle_save_schedule,
         schema=vol.Schema({vol.Required("schedule"): dict}))
@@ -613,6 +621,8 @@ def _publish_state(hass: HomeAssistant) -> None:
     public_cfg = {
         "climate_entity": cfg.get("climate_entity", ""),
         "notify_target": cfg.get("notify_target", ""),
+        "brewzilla_temp_entity": cfg.get("brewzilla_temp_entity", ""),
+        "brewzilla_target_entity": cfg.get("brewzilla_target_entity", ""),
         "brewfather_configured": bool(
             cfg.get("brewfather_user_id") and cfg.get("brewfather_api_key")
         ),
